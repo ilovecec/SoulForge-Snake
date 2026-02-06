@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SoulForge Studios - Snake 1.0.0 BETA</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0;
+      background-color: #000;
+      font-family: 'Georgia', serif;
+      color: #D4AF37;
+      overflow: hidden;
+      height: 100%; width: 100%;
+    }
+
+    /* Skyrim-style Intro Animations */
+    .intro-text {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 3.5em; color: #D4AF37;
+      letter-spacing: 2px; text-shadow: 0 0 15px #D4AF37, 0 0 30px #fff;
+      opacity: 0; display: none; text-align: center;
+      width: 100%;
+    }
+    
+    .animate-intro { display: block; animation: fadeInOut 4s ease-in-out forwards; }
+    #intro span { display: block; font-size: 0.5em; margin-top: 10px; opacity: 0.8; }
+
+    @keyframes fadeInOut {
+      0% { opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; }
+    }
+
+    /* UI Containers */
+    #uiContainer {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center; z-index: 10;
+      display: none; width: 100%;
+    }
+
+    h1 { font-size: 3.5em; margin-bottom: 5px; text-shadow: 0 0 10px #D4AF37; letter-spacing: 4px;}
+    
+    #tagline {
+      font-style: italic; font-size: 1.2em; color: #fff;
+      text-shadow: 0 0 5px #D4AF37; margin-bottom: 20px; min-height: 1.5em;
+    }
+
+    .btn {
+      background: #D4AF37; color: #000; border: none;
+      padding: 12px 35px; font-size: 18px; font-family: inherit;
+      cursor: pointer; box-shadow: 0 0 15px #D4AF37;
+      transition: 0.3s; margin: 5px; width: 280px;
+    }
+    .btn:hover { background: #fff; transform: scale(1.05); }
+
+    /* Modals */
+    .modal {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(10, 10, 10, 0.95);
+      border: 2px solid #D4AF37;
+      width: 400px; padding: 25px;
+      display: none; z-index: 100;
+      text-align: left; box-shadow: 0 0 30px #D4AF37;
+    }
+    .modal-content { max-height: 250px; overflow-y: auto; font-size: 14px; line-height: 1.6; }
+
+    #scoreBoard {
+      position: absolute; top: 10px; left: 20px;
+      font-size: 24px; color: #D4AF37; z-index: 5; display: none;
+    }
+
+    footer {
+      position: absolute; bottom: 15px; width: 100%;
+      padding: 0 25px; box-sizing: border-box;
+      display: flex; justify-content: space-between;
+      font-size: 14px; letter-spacing: 1px;
+      opacity: 0.6; z-index: 5; pointer-events: none;
+    }
+
+    canvas { display: none; background: #050505; margin: 0 auto; }
+  </style>
+</head>
+<body>
+
+  <!-- Intro Sequence -->
+  <div id="intro" class="intro-text animate-intro">
+    SoulForge Studios
+    <span>&copy; 2026 All Rights Reserved</span>
+  </div>
+
+  <div id="presents" class="intro-text" style="letter-spacing: 10px;">
+    PRESENTS
+  </div>
+
+  <!-- Modals -->
+  <div id="devNotesModal" class="modal">
+    <h2>DEV NOTES</h2>
+    <div class="modal-content">
+      <p><strong>BETA 1.0.0 Patch Notes:</strong></p>
+      <ul>
+        <li>Fixed Menu/GameOver overlap bug.</li>
+        <li>Added Sequenced "Presents" Intro.</li>
+        <li>Removed hiring button.</li>
+        <li>Fixed loading screen.</li>
+        <li>Last Updated: 2/5/26 7:03PM EST</li>
+
+      </ul>
+    </div>
+    <button class="btn" style="width:100%;" onclick="toggleModal('devNotesModal')">CLOSE</button>
+  </div>
+
+  <div id="creditsModal" class="modal">
+    <h2>CREDITS</h2>
+    <div class="modal-content">
+      <p><strong>Lead Developer:</strong> Wafflez</p>
+      <p><strong>Studio:</strong> SoulForge Studios</p>
+      <p><strong>Special Thanks:</strong> Supporters! , Early Testers.</p>
+      <p><strong>Last Update:</strong> 2/5/26 7:02</p>
+    </div>
+    <button class="btn" style="width:100%;" onclick="toggleModal('creditsModal')">CLOSE</button>
+  </div>
+
+  <!-- Main UI Container -->
+  <div id="uiContainer">
+    <!-- START MENU -->
+    <div id="mainMenu">
+      <h1>SOULFORGE SNAKE</h1>
+      <div id="tagline">Loading destiny...</div>
+      <button class="btn" onclick="initGame()">START JOURNEY</button><br>
+      <button class="btn" onclick="toggleModal('devNotesModal')">DEV NOTES</button><br>
+      <button class="btn" onclick="toggleModal('creditsModal')">CREDITS</button>
+    </div>
+    
+    <!-- GAME OVER SCREEN -->
+    <div id="gameOver" style="display:none;">
+      <h1>Try Again!!</h1>
+      <p style="font-size: 24px;">Score: <span id="finalScore">0</span></p>
+      <button class="btn" onclick="initGame()">RETRY</button><br>
+      <button class="btn" onclick="returnToMenu()">MAIN MENU</button>
+    </div>
+  </div>
+
+  <div id="scoreBoard">Score: <span id="score">0</span></div>
+  <canvas id="gameCanvas"></canvas>
+
+  <footer>
+    <span>SoulForge Studios &copy; 2026</span>
+    <span>DEV PRERELEASE</span>
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreDisplay = document.getElementById("score");
+    const scoreBoard = document.getElementById("scoreBoard");
+    const uiContainer = document.getElementById("uiContainer");
+    const mainMenu = document.getElementById("mainMenu");
+    const gameOverScreen = document.getElementById("gameOver");
+    const finalScoreDisplay = document.getElementById("finalScore");
+    const taglineDisplay = document.getElementById("tagline");
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const box = 40; 
+    let snake, food, direction, nextDirection, score, gameInterval;
+
+    const taglines = ["UNDERTALE!", "Forged fromm heart!", "Feburary", "Ekans Is Snake", "Discord Coming Soon!", "Idk what to make this message so if you find it good job im gonna type this one as long as i can because i wanna see if it will be really big and take up the whole screen anyways have a good day"];
+
+    // --- INTRO SEQUENCE ---
+    setTimeout(() => {
+      document.getElementById('intro').classList.remove('animate-intro');
+      document.getElementById('intro').style.display = 'none';
+      const p = document.getElementById('presents');
+      p.classList.add('animate-intro');
+    }, 4500);
+
+    setTimeout(() => {
+      document.getElementById('presents').style.display = 'none';
+      uiContainer.style.display = 'block';
+      mainMenu.style.display = 'block';
+      gameOverScreen.style.display = 'none';
+      setRandomTagline();
+    }, 9000);
+
+    function setRandomTagline() {
+      taglineDisplay.textContent = taglines[Math.floor(Math.random() * taglines.length)];
+    }
+
+    function toggleModal(id) {
+      const modal = document.getElementById(id);
+      modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function returnToMenu() {
+      setRandomTagline();
+      canvas.style.display = 'none';
+      scoreBoard.style.display = 'none';
+      gameOverScreen.style.display = 'none'; // Hide Game Over
+      mainMenu.style.display = 'block';      // Show Main Menu
+      uiContainer.style.display = 'block';
+    }
+
+    function initGame() {
+      // Setup Game State
+      const startX = Math.floor((canvas.width/box)/2) * box;
+      const startY = Math.floor((canvas.height/box)/2) * box;
+      snake = [{ x: startX, y: startY }];
+      direction = 'RIGHT';
+      nextDirection = 'RIGHT';
+      score = 0;
+      scoreDisplay.textContent = score;
+      food = spawnFood();
+
+      // UI Transition
+      uiContainer.style.display = 'none';
+      mainMenu.style.display = 'none';
+      gameOverScreen.style.display = 'none';
+      canvas.style.display = 'block';
+      scoreBoard.style.display = 'block';
+
+      if (gameInterval) clearInterval(gameInterval);
+      gameInterval = setInterval(draw, 100);
+    }
+
+    function spawnFood() {
+      return {
+        x: Math.floor(Math.random() * (Math.floor(canvas.width/box) - 1)) * box,
+        y: Math.floor(Math.random() * (Math.floor(canvas.height/box) - 1)) * box
+      };
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.keyCode === 37 && direction !== 'RIGHT') nextDirection = 'LEFT';
+      else if (e.keyCode === 38 && direction !== 'DOWN') nextDirection = 'UP';
+      else if (e.keyCode === 39 && direction !== 'LEFT') nextDirection = 'RIGHT';
+      else if (e.keyCode === 40 && direction !== 'UP') nextDirection = 'DOWN';
+    });
+
+    function draw() {
+      direction = nextDirection;
+      ctx.fillStyle = "rgba(0, 0, 0, 0.3)"; 
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Snake
+      for (let i = 0; i < snake.length; i++) {
+        ctx.shadowBlur = 15; ctx.shadowColor = "#D4AF37";
+        ctx.fillStyle = (i === 0) ? "#D4AF37" : "#886622";
+        ctx.fillRect(snake[i].x, snake[i].y, box - 2, box - 2);
+      }
+
+      // Draw Food
+      ctx.shadowBlur = 10; ctx.shadowColor = "#FF3333";
+      ctx.fillStyle = "#FF3333";
+      ctx.fillRect(food.x, food.y, box - 2, box - 2);
+      ctx.shadowBlur = 0;
+
+      let sX = snake[0].x; 
+      let sY = snake[0].y;
+
+      if (direction === 'LEFT') sX -= box;
+      if (direction === 'UP') sY -= box;
+      if (direction === 'RIGHT') sX += box;
+      if (direction === 'DOWN') sY += box;
+
+      // Food Collision
+      if (sX === food.x && sY === food.y) {
+        score++; 
+        scoreDisplay.textContent = score;
+        food = spawnFood();
+      } else { 
+        snake.pop(); 
+      }
+
+      let head = { x: sX, y: sY };
+
+      // Death Collision
+      if (sX < 0 || sY < 0 || sX >= canvas.width || sY >= canvas.height || collision(head, snake)) {
+        clearInterval(gameInterval);
+        showGameOver();
+      } else {
+        snake.unshift(head);
+      }
+    }
+
+    function collision(head, array) {
+      for (let i = 0; i < array.length; i++) {
+        if (head.x === array[i].x && head.y === array[i].y) return true;
+      }
+      return false;
+    }
+
+    function showGameOver() {
+      canvas.style.display = 'none';
+      scoreBoard.style.display = 'none';
+      
+      // Critical fix: Show UI container, hide Menu, show Game Over
+      uiContainer.style.display = 'block';
+      mainMenu.style.display = 'none';
+      gameOverScreen.style.display = 'block';
+      
+      finalScoreDisplay.textContent = score;
+    }
+  </script>
+</body>
+</html>
